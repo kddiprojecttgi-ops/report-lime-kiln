@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Lime Kiln Record — ထုံးဖို မှတ်တမ်းစာရင်း</title>
+    <meta
+      name="description"
+      content="Responsive lime kiln operations ledger for tracking dates, trucks, firewood forests, kiln numbers, and remarks with independent column filtering, PDF printing, and Supabase persistence."
+    />
+    <meta property="og:title" content="Lime Kiln Record — ထုံးဖို မှတ်တမ်းစာရင်း" />
+    <meta
+      property="og:description"
+      content="Responsive lime kiln operations ledger for tracking dates, trucks, firewood forests, kiln numbers, and remarks."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/icon-512.png" />
+
+    <!-- iOS, Android & Desktop Web App / Shortcut / Bookmark Icons -->
+    <meta name="theme-color" content="#f6f6f3" />
+    <meta name="msapplication-TileColor" content="#f6f6f3" />
+    <meta name="msapplication-TileImage" content="/icon-192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ထုံးဖို မှတ်တမ်း" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <!-- Top Navigation Bar (Three-Zone Contract) -->
+    <header class="site-header no-print">
+      <div class="container header-inner">
+        <span class="brand-wordmark" data-str="brandName">ထုံးဖို မှတ်တမ်း</span>
+
+        <div class="header-actions">
+          <button type="button" id="header-reload-btn" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span data-str="btnReloadPage">ပြန်လည်စတင်မည်</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="main-content">
+      <div class="container">
+        <!-- Connection Status Strip -->
+        <section class="page-intro no-print">
+          <div class="sync-indicator-wrap">
+            <span id="sync-status-text" class="sync-status-text is-connecting" data-str="syncConnectingStatus">
+              အင်တာနက်ချိတ်ဆက်နေသည် (ချိတ်မရလျှင် VPN သုံးပါ)
+            </span>
+          </div>
+        </section>
+
+        <!-- Supabase Fallback Notice (Shown only if tables are not yet created or unreachable) -->
+        <div id="sync-warning-banner" class="sync-banner no-print" hidden role="alert">
+          <div class="sync-banner-content">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <p id="sync-warning-text" data-str="syncLocalFallbackNotice"></p>
+          </div>
+          <button type="button" id="retry-sync-btn" class="btn btn-secondary btn-sm" data-str="syncBtnRetry">
+            Supabase ပြန်ချိတ်မည်
+          </button>
+        </div>
+
+        <!-- 1. Lime Kiln Records Table -->
+        <section id="records-table-section" class="surface-panel" aria-labelledby="table-heading">
+          <!-- Print-Only Formal Header -->
+          <div class="print-only print-report-header">
+            <h1 class="print-title" data-str="printReportTitle">ထုံးဖို မှတ်တမ်းစာရင်း အစီရင်ခံစာ</h1>
+            <div class="print-meta-row">
+              <span><strong data-str="printDateLabel">ထုတ်ယူသည့်နေ့စွဲ -</strong> <span id="print-generated-date"></span></span>
+              <span><strong data-str="printTotalLabel">စုစုပေါင်းမှတ်တမ်း -</strong> <span id="print-record-count">0</span></span>
+            </div>
+            <div class="print-meta-row">
+              <span><strong data-str="printActiveFiltersLabel">စစ်ထုတ်မှု -</strong> <span id="print-active-filters"></span></span>
+            </div>
+          </div>
+
+          <!-- Table Toolbar -->
+          <div class="table-toolbar no-print">
+            <div class="table-toolbar-left">
+              <h2 id="table-heading" class="section-title" data-str="tableSectionTitle">ထုံးဖို မှတ်တမ်းဇယား</h2>
+              <span id="records-count-summary" class="count-summary"></span>
+            </div>
+
+            <div class="table-toolbar-right">
+              <button type="button" id="clear-filters-btn" class="btn btn-ghost btn-sm" hidden data-str="btnClearFilters">
+                စစ်ထုတ်မှု ရှင်းမည်
+              </button>
+              <button type="button" id="table-print-btn" class="btn btn-secondary btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                <span data-str="btnPrintPdf">PDF ထုတ်ရန်</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Combined Filters Summary -->
+          <div id="active-filters-bar" class="active-filters-bar no-print" hidden>
+            <span class="active-filters-label" data-str="activeFiltersSummaryLabel">ပေါင်းစပ်စစ်ထုတ်မှု -</span>
+            <div id="active-filters-items" class="active-filters-items"></div>
+          </div>
+
+          <!-- Responsive Table Container -->
+          <div class="table-scroll-wrap">
+            <table class="records-table" id="records-table">
+              <thead>
+                <!-- Column Title, Sort & Integrated Dropdown Filter Row -->
+                <tr class="table-header-row">
+                  <th scope="col" class="col-no">
+                    <div class="th-stack">
+                      <span class="th-title-text" data-str="colNo">No</span>
+                      <div class="th-filter-wrap no-print" aria-hidden="true"></div>
+                    </div>
+                  </th>
+                  <th scope="col" class="col-date">
+                    <div class="th-stack">
+                      <button type="button" class="sort-btn" data-sort-col="record_date">
+                        <span data-str="colDate">နေ့စွဲ</span>
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                      </button>
+                      <div class="th-filter-wrap th-date-filters no-print">
+                        <input
+                          type="date"
+                          id="filter-date"
+                          class="filter-input filter-date-single mono-input"
+                          aria-label="Filter by Exact Date"
+                        />
+                        <div class="date-range-fields">
+                          <label class="date-range-item" for="filter-date-start">
+                            <span class="date-range-label" data-str="filterStartDateLabel">မှ</span>
+                            <input
+                              type="date"
+                              id="filter-date-start"
+                              class="filter-input filter-date-input mono-input"
+                              aria-label="Start Date"
+                            />
+                          </label>
+                          <label class="date-range-item" for="filter-date-end">
+                            <span class="date-range-label" data-str="filterEndDateLabel">ထိ</span>
+                            <input
+                              type="date"
+                              id="filter-date-end"
+                              class="filter-input filter-date-input mono-input"
+                              aria-label="End Date"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </th>
+                  <th scope="col" class="col-truck">
+                    <div class="th-stack">
+                      <button type="button" class="sort-btn" data-sort-col="truck_number">
+                        <span data-str="colTruck">ကားနံပါတ်</span>
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                      </button>
+                      <div class="th-filter-wrap no-print">
+                        <button
+                          type="button"
+                          id="filter-truck-trigger"
+                          class="filter-input filter-dropdown-trigger"
+                          data-filter-key="truck"
+                          aria-haspopup="dialog"
+                          aria-expanded="false"
+                          aria-label="Filter by Truck Number"
+                        >
+                          <span class="filter-trigger-text">အားလုံး</span>
+                          <svg class="filter-trigger-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+                  <th scope="col" class="col-forest">
+                    <div class="th-stack">
+                      <button type="button" class="sort-btn" data-sort-col="wood_forest">
+                        <span data-str="colForest">ထင်းတော</span>
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                      </button>
+                      <div class="th-filter-wrap no-print">
+                        <button
+                          type="button"
+                          id="filter-forest-trigger"
+                          class="filter-input filter-dropdown-trigger"
+                          data-filter-key="forest"
+                          aria-haspopup="dialog"
+                          aria-expanded="false"
+                          aria-label="Filter by Firewood Forest"
+                        >
+                          <span class="filter-trigger-text">အားလုံး</span>
+                          <svg class="filter-trigger-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+                  <th scope="col" class="col-kiln">
+                    <div class="th-stack">
+                      <button type="button" class="sort-btn" data-sort-col="kiln_number">
+                        <span data-str="colKiln">ဖိုနံပါတ်</span>
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                      </button>
+                      <div class="th-filter-wrap no-print">
+                        <button
+                          type="button"
+                          id="filter-kiln-trigger"
+                          class="filter-input filter-dropdown-trigger"
+                          data-filter-key="kiln"
+                          aria-haspopup="dialog"
+                          aria-expanded="false"
+                          aria-label="Filter by Kiln Number"
+                        >
+                          <span class="filter-trigger-text">အားလုံး</span>
+                          <svg class="filter-trigger-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </th>
+                  <th scope="col" class="col-remarks">
+                    <div class="th-stack">
+                      <button type="button" class="sort-btn" data-sort-col="remarks">
+                        <span data-str="colRemarks">မှတ်ချက်</span>
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                      </button>
+                      <div class="th-filter-wrap no-print">
+                        <input
+                          type="search"
+                          id="filter-remarks"
+                          class="filter-input"
+                          placeholder="မှတ်ချက် ရှာရန်..."
+                          aria-label="Filter by Remarks"
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody id="records-tbody">
+                <!-- Rows rendered dynamically by script.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <div id="table-pagination" class="table-pagination no-print" hidden>
+            <span id="pagination-info" class="pagination-info"></span>
+            <div id="pagination-controls" class="pagination-controls" role="navigation" aria-label="Table Pagination"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Column Checkbox Filter Popover (Positioned Dynamically Outside Table Overflow) -->
+    <div id="column-filter-popover" class="column-filter-popover no-print" hidden role="dialog" aria-label="Column Filter Options">
+      <div id="filter-popover-list" class="filter-popover-list" role="listbox" aria-multiselectable="true"></div>
+      <div class="filter-popover-footer">
+        <button type="button" id="filter-popover-clear" class="btn btn-ghost btn-xs" data-str="btnClearColumnFilter">
+          အားလုံး (ရှင်းမည်)
+        </button>
+        <button type="button" id="filter-popover-done" class="btn btn-primary btn-xs" data-str="btnCloseFilter">
+          ပိတ်မည်
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container no-print" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/script.js"></script>
+  </body>
+</html>

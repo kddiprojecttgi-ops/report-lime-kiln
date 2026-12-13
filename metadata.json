@@ -1,0 +1,8 @@
+{
+  "name": "Report Lime Kiln",
+  "description": "Responsive lime kiln operations ledger for tracking dates, trucks, firewood forests, kiln numbers, and remarks with independent column filtering, PDF printing, and Supabase persistence. Removed add new record form and dropdown management form. Olny retrieved results table form.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
